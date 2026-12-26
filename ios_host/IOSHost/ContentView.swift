@@ -3,9 +3,16 @@ import SwiftUI
 
 // The native screen owns the text and controls when Flutter is presented.
 struct ContentView: View {
-    // @State keeps these values across SwiftUI redraws and refreshes views that read them.
+    // @State keeps the native text and the active Flutter visit across redraws.
     @State private var message = ""
-    @State private var showsFlutter = false
+    @State private var flutterVisit: FlutterVisit?
+
+    // An identifiable item lets SwiftUI keep one sheet per visit. Its immutable
+    // message is the value captured when the button was tapped.
+    private struct FlutterVisit: Identifiable {
+        let id = UUID()
+        let initialMessage: String
+    }
 
     // SwiftUI calls body to describe the visible UI. The some View return type
     // lets Swift infer the concrete view built by the layout and modifiers.
@@ -20,18 +27,26 @@ struct ContentView: View {
                 TextField("Message", text: $message)
                     .textFieldStyle(.roundedBorder)
 
-                // The closure runs on tap and tells SwiftUI to present the sheet.
+                // Capture the current message before SwiftUI builds the sheet.
                 Button("Send to Flutter") {
-                    showsFlutter = true
+                    flutterVisit = FlutterVisit(initialMessage: message)
                 }
                 .buttonStyle(.borderedProminent)
             }
             .padding(24)
         }
-        // SwiftUI owns the presentation and sets the binding back to false after
-        // a swipe down. The native text stays in this view during the visit.
-        .sheet(isPresented: $showsFlutter) {
-            FlutterMessageView()
+        // A non-nil item presents the sheet. SwiftUI clears it on dismissal
+        // while the native text remains in the separate message state.
+        .sheet(item: $flutterVisit) { visit in
+            FlutterMessageView(initialMessage: visit.initialMessage) { editedMessage in
+                // Apply the result only to the visit that is still on screen.
+                // A canceled or replaced sheet cannot overwrite the native field.
+                guard flutterVisit?.id == visit.id else { return }
+                message = editedMessage
+
+                // Clearing the item lets SwiftUI dismiss the sheet it presented.
+                flutterVisit = nil
+            }
         }
     }
 }

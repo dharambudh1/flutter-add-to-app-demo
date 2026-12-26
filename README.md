@@ -11,6 +11,7 @@ Flutter Add-to-App lets an existing application keep its native entry point and 
 - [Verified toolchain](#verified-toolchain)
 - [Run the standalone projects](#run-the-standalone-projects)
 - [Android message exchange](#android-message-exchange)
+- [iOS message exchange](#ios-message-exchange)
 - [Verification](#verification)
 - [Troubleshooting](#troubleshooting)
 - [References](#references)
@@ -18,7 +19,7 @@ Flutter Add-to-App lets an existing application keep its native entry point and 
 
 ## Project status
 
-The Android host builds the Flutter module from source and opens it from a native Compose form. Flutter starts with the native field's current text. **Send to Native** returns the edit to that same Compose field. Android Back cancels an unsubmitted edit. The iOS host embeds the same Flutter module through Swift Package Manager and opens its form in a SwiftUI sheet. The iOS text exchange is the next milestone.
+The Android host builds the shared Flutter module from source and presents it from a Compose form. The iOS host embeds the same module through Swift Package Manager and presents it in a SwiftUI sheet. Both hosts prefill Flutter from the native field, receive the edited text, and put it back into that same native field.
 
 | Milestone | Status |
 | --- | --- |
@@ -26,10 +27,10 @@ The Android host builds the Flutter module from source and opens it from a nativ
 | Android source integration with `FlutterActivity` | Build, launch, and navigation verified on the API 37 emulator |
 | Android bidirectional `MethodChannel` | Round trip verified on the API 37 emulator |
 | iOS integration with `FlutterViewController` | Swift package embedding, Flutter presentation, and dismissal verified on the iOS 27.3 simulator |
-| iOS bidirectional `FlutterMethodChannel` | Pending |
-| End-to-end tests and demo screenshots | Pending |
+| iOS bidirectional `FlutterMethodChannel` | Round trip verified on the iOS 27.3 simulator |
+| Final cross-platform verification and demo screenshots | Pending |
 
-The finished flow will be the same on both platforms. Type a message in the native text field, tap **Send to Flutter**, edit the prefilled text in Flutter, and tap **Send to Native**. The return should update the existing native field. Back navigation or dismissal should preserve its original value.
+Type a message in the native text field, tap **Send to Flutter**, edit the prefilled text in Flutter, and tap **Send to Native**. The return updates the existing native field. Canceling a visit keeps its original value.
 
 ## Project structure
 
@@ -78,7 +79,7 @@ add_to_app_demo/
 ```
 
 - **Android host.** [Gradle settings](android_host/settings.gradle.kts) pin AGP, select repositories, and register `:app` and the generated `:flutter` library. The [app build script](android_host/app/build.gradle.kts) declares Kotlin, Compose, SDK settings, and the Flutter project dependency. [Gradle properties](android_host/gradle.properties) configure AndroidX and the build JVM. The [manifest](android_host/app/src/main/AndroidManifest.xml) declares the launcher and Flutter activities and references [string resources](android_host/app/src/main/res/values/strings.xml). [MainActivity](android_host/app/src/main/kotlin/com/example/addtoappdemo/android/MainActivity.kt) attaches the Compose form. [FlutterMessageActivity](android_host/app/src/main/kotlin/com/example/addtoappdemo/android/FlutterMessageActivity.kt) owns the Flutter screen and its Android channel handler. The Gradle wrapper pins the Gradle version independently of any system installation.
-- **iOS host.** The [Xcode project](ios_host/IOSHost.xcodeproj/project.pbxproj) defines the application target, source membership, build phases, and local `FlutterNativeIntegration` package reference. The [shared scheme](ios_host/IOSHost.xcodeproj/xcshareddata/xcschemes/IOSHost.xcscheme) prepares the package and defines which target Xcode builds and launches. [Config.xcconfig](ios_host/Config.xcconfig) holds the package location, framework search path, deployment target, language mode, bundle identifier, and generated Info.plist settings. [IOSHostApp](ios_host/IOSHost/IOSHostApp.swift) declares the SwiftUI entry point and window scene. [ContentView](ios_host/IOSHost/ContentView.swift) owns the native form and sheet state. [FlutterMessageView](ios_host/IOSHost/FlutterMessageView.swift) adapts `FlutterViewController` to SwiftUI.
+- **iOS host.** The [Xcode project](ios_host/IOSHost.xcodeproj/project.pbxproj) defines the application target, source membership, build phases, and local `FlutterNativeIntegration` package reference. The [shared scheme](ios_host/IOSHost.xcodeproj/xcshareddata/xcschemes/IOSHost.xcscheme) prepares the package and defines which target Xcode builds and launches. [Config.xcconfig](ios_host/Config.xcconfig) holds the package location, framework search path, deployment target, language mode, bundle identifier, and generated Info.plist settings. [IOSHostApp](ios_host/IOSHost/IOSHostApp.swift) declares the SwiftUI entry point and window scene. [ContentView](ios_host/IOSHost/ContentView.swift) owns the native form and sheet state. [FlutterMessageView](ios_host/IOSHost/FlutterMessageView.swift) adapts `FlutterViewController` to SwiftUI and owns the iOS channel handler for each sheet.
 - **Flutter module.** [pubspec.yaml](flutter_module/pubspec.yaml) specifies the Dart SDK, dependencies, and module identifiers. [pubspec.lock](flutter_module/pubspec.lock) records the exact resolution. [lib/main.dart](flutter_module/lib/main.dart) initializes Flutter and starts the Dart widget tree with the text received by [message_channel.dart](flutter_module/lib/message_channel.dart). [analysis_options.yaml](flutter_module/analysis_options.yaml) configures linting. The [widget test](flutter_module/test/widget_test.dart) verifies the field is prefilled and editable.
 - **Generated files.** Flutter maintains `.metadata` and regenerates the module's hidden `.android/` and `.ios/` platform runners. Those runners make `flutter run` possible independently of the native hosts. Keep edits in the maintained Dart sources or native host projects. The [root ignore rules](.gitignore) and the project-level rules exclude generated runners, local build outputs, caches, and signing material. The module metadata, dependency lockfile, Gradle wrapper, Xcode project, and shared scheme belong in the repository.
 
@@ -152,14 +153,16 @@ xcrun simctl launch "$IOS_SIMULATOR_ID" com.example.addtoappdemo.ios
 
 The package generation command is required after cloning and whenever the Flutter source or dependencies change. It generates the Debug, Profile, and Release artifacts under the ignored `flutter_module/build/ios/SwiftPackages/` directory. The module enables Swift Package Manager in `pubspec.yaml` for this project. The Xcode scheme's pre-action prepares the package for the selected build mode, and the target's **Assemble Flutter** phase runs the generated integration script. Swift Package Manager links the package product and embeds `Flutter.framework` and `App.framework`. The former supplies the engine and the latter carries the compiled Dart assets. Simulator verification uses unsigned builds. Physical-device signing and provisioning are separate setup. [Flutter iOS Swift Package Manager integration](https://docs.flutter.dev/add-to-app/ios/project-setup)
 
-Tap **Send to Flutter** to present the Flutter form. SwiftUI's `.sheet` follows a Boolean `@State` binding, and `UIViewControllerRepresentable` creates the UIKit `FlutterViewController` when the sheet opens. That controller implicitly creates an engine for the visit using the bundled Dart project. SwiftUI removes the controller when the sheet closes. The engine created this way uses Flutter's default of stopping when its controller is detached. The SwiftUI `WindowGroup` supplies the native scene lifecycle. In the simulator, press **Escape** with the keyboard closed to dismiss the sheet and leave the native text intact. iOS message transfer is pending, so the Flutter field starts empty. [Flutter iOS screen presentation](https://docs.flutter.dev/add-to-app/ios/add-flutter-screen) · [SwiftUI UIKit interoperability](https://developer.apple.com/documentation/swiftui/uiviewcontrollerrepresentable)
+Tap **Send to Flutter** to present the Flutter form. SwiftUI's `.sheet(item:)` follows an optional `@State` value that holds an identifiable visit and its text snapshot. `UIViewControllerRepresentable` creates the UIKit `FlutterViewController` when the sheet opens. That controller implicitly creates an engine for the visit using the bundled Dart project. On return, SwiftUI updates the field and clears the sheet item, which removes the controller. The engine uses Flutter's default of stopping once detached. The SwiftUI `WindowGroup` supplies the native scene lifecycle. [Flutter iOS screen presentation](https://docs.flutter.dev/add-to-app/ios/add-flutter-screen) · [SwiftUI UIKit interoperability](https://developer.apple.com/documentation/swiftui/uiviewcontrollerrepresentable)
 
 ```mermaid
 flowchart LR
     A["Native SwiftUI form"] -->|"Send to Flutter"| B["SwiftUI presents a sheet"]
     B --> C["Create FlutterViewController and engine"]
     C --> D["Render the shared Flutter form"]
+    D -->|"Send to Native"| R["Apply the returned text"]
     D -->|"System dismissal"| E["SwiftUI removes the sheet"]
+    R --> E
     E --> A
 ```
 
@@ -195,9 +198,9 @@ The channel name is `com.example.addtoappdemo/messages`. Both sides use the defa
 
 | Method | Direction | Arguments | Success reply | Purpose |
 | --- | --- | --- | --- | --- |
-| `flutterReady` | Dart → Android | None | `null` after the next call is acknowledged | Tell the host that the Dart handler is installed. |
-| `setInitialMessage` | Android → Dart | A `String`, including an empty string | `true` | Deliver the launch snapshot and acknowledge receipt. |
-| `returnMessage` | Dart → Android | A `String`, including an empty string | `null` after storing an activity result | Accept the edited text so Dart can request dismissal. |
+| `flutterReady` | Dart → Android or iOS | None | `null` after the next call is acknowledged | Tell the host that the Dart handler is installed. |
+| `setInitialMessage` | Android or iOS → Dart | A `String`, including an empty string | `true` | Deliver the launch snapshot and acknowledge receipt. |
+| `returnMessage` | Dart → Android or iOS | A `String`, including an empty string | `null` on acceptance | Accept the edit so the app can return to its native screen. |
 
 ### Android initial message
 
@@ -241,6 +244,46 @@ Android's `MethodChannel` handler validates the decoded argument and stores it i
 
 The Flutter button is disabled while a return request is in flight. If the host rejects the call or no native handler is registered, Flutter keeps the edit and enables the button again. A `mounted` check guards state updates and dismissal after each asynchronous operation. The standalone module therefore keeps its field editable when its button is tapped.
 
+## iOS message exchange
+
+### iOS initial message
+
+The iOS host reuses the same Dart startup methods and default codec as Android. When the user taps **Send to Flutter**, SwiftUI captures its field's current value in a new sheet item. The view wrapper's coordinator installs the `FlutterMethodChannel` handler on the new engine's messenger before UIKit loads the controller's view and starts Dart. Each visit owns a separate handler and engine. [FlutterMethodChannel API](https://api.flutter.dev/ios-embedder/interface_flutter_method_channel.html)
+
+```mermaid
+sequenceDiagram
+    participant Native as SwiftUI form
+    participant Host as Flutter sheet coordinator
+    participant Dart as Shared Dart module
+    Native->>Host: Present sheet with current text
+    Host->>Host: Register handler on the new controller's messenger
+    Dart->>Dart: Initialize bindings and set handler
+    Dart->>Host: flutterReady()
+    Host->>Dart: setInitialMessage(text)
+    Dart-->>Host: true
+    Host-->>Dart: Success
+    Dart->>Dart: Build the form with the prefilled controller
+```
+
+The iOS channel runs on the main thread by default. It forwards a Dart `FlutterError` or reports a missing or invalid acknowledgement. The coordinator removes the handler with `setMethodCallHandler(nil)` when SwiftUI dismantles the sheet. The handler holds the coordinator weakly so the channel and coordinator can be released.
+
+### Flutter-to-iOS return
+
+```mermaid
+sequenceDiagram
+    participant Dart as Flutter form
+    participant Host as Flutter sheet coordinator
+    participant Native as SwiftUI form
+    Dart->>Host: returnMessage(edited text)
+    Host->>Host: Validate the String
+    Host-->>Dart: Success
+    Host->>Native: Pass edit through the return closure
+    Native->>Native: Apply text and clear the active sheet item
+    Native->>Host: Remove controller and channel handler
+```
+
+The coordinator accepts a string, acknowledges the method call, and invokes the SwiftUI return closure on the main actor. The closure verifies the sheet's identifier before applying the edit. Clearing that sheet item lets SwiftUI dismiss the presentation it owns. Dart only calls `SystemNavigator.pop()` for the Android activity. If the iOS sheet is canceled before submission, SwiftUI clears the sheet item and the native message stays in its separate state.
+
 ## Verification
 
 | Check | Result |
@@ -249,11 +292,13 @@ The Flutter button is disabled while a return request is in flight. If the host 
 | Android bidirectional message exchange | On the API 37 emulator, **Hello from Native** prefilled Flutter and **Hello from Flutter** updated the Android field. Repeated launches preserved punctuation in both directions. Returning an empty string cleared the native field. Back discarded an unsubmitted edit and preserved the original native text. |
 | Native iOS Debug app with the Flutter Swift package | Built, installed, and launched on the iPhone 18 Pro simulator running iOS 27.3. Verified that the app bundle contained the engine and Dart assets and the screen showed **iOS host**. |
 | iOS Flutter navigation | On the iPhone 18 Pro simulator, opened Flutter from SwiftUI, entered a draft, and dismissed with Escape. The native text was preserved, and reopening Flutter displayed a fresh field. Drag-to-dismiss is unverified. |
-| Flutter analyzer and widget tests | Analysis reported no issues. Three tests passed, covering prefill and editing, Unicode in the encoded return call and acknowledgement before dismissal, and retaining edits after a missing or rejected host call. |
+| iOS initial message | On the same simulator, verified **Hello from Native**, Unicode text, and an empty string populated the Flutter field on successive visits. Dismissing the sheet preserved the native value. |
+| iOS return and repeat navigation | On the same simulator, an empty submission cleared SwiftUI's field, and an edit containing Devanagari and emoji replaced the original text. Both submissions dismissed the sheet. Reopening Flutter used the last returned value, and canceling a subsequent unsubmitted edit preserved that value. |
+| Flutter analyzer and widget tests | Analysis reported no issues. Four cases passed, covering prefill and editing, Unicode in the return call, platform-specific dismissal after acknowledgement, and retaining edits after a missing or rejected host call. |
 | Flutter standalone Android runner | On the API 37 emulator, the form started empty and accepted edits. **Send to Native** kept the standalone form open and preserved the edit. |
 | Flutter standalone iOS runner | Phase 1 startup screen built and launched successfully on the iOS 27.3 simulator. The updated channel startup has been verified on Android. |
 
-Physical devices, host release builds, iOS message exchange, and a Unicode round trip through native code are unverified at this stage. The minimum deployment targets describe configured support floors. Runtime checks above used the listed emulator and simulator versions.
+Physical devices, host release builds, a Unicode round trip through the Android host, and touch swipe dismissal on iOS are unverified at this stage. The minimum deployment targets describe configured support floors. Runtime checks above used the listed emulator and simulator versions.
 
 ## Troubleshooting
 
@@ -263,6 +308,7 @@ Physical devices, host release builds, iOS message exchange, and a Unicode round
 - **Flutter reports that Swift Package Manager is disabled.** A user-level Flutter preference initially blocked package generation. The module now enables the feature in `flutter.config.enable-swift-package-manager` in `pubspec.yaml`, scoped to this project.
 - **The iOS simulator reports `Library not loaded: @rpath/App.framework/App`.** The framework was embedded, but the app was missing the runtime search path. [Config.xcconfig](ios_host/Config.xcconfig) adds `@executable_path/Frameworks` to `LD_RUNPATH_SEARCH_PATHS`, so the installed app can load both Flutter frameworks.
 - **Xcode ignores an arm64 package object while linking x86_64.** This happened when the iOS host built for both simulator architectures during a Debug build. The project now builds Debug for the selected simulator's active architecture, aligning the host and package objects.
+- **Swift 6 rejects `FlutterMethodNotImplemented` as shared mutable state.** Flutter's Objective-C header exposes the sentinel as an imported global. [FlutterMessageView.swift](ios_host/IOSHost/FlutterMessageView.swift) uses `@preconcurrency import Flutter` for that SDK import. The host still builds in Swift 6 language mode.
 
 ## References
 

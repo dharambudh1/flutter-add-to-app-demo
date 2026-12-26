@@ -1,6 +1,8 @@
+// Flutter foundation identifies the platform that owns dismissal after a return.
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 // Flutter services provide the host navigation request and channel exceptions.
 import 'package:flutter/services.dart';
-// The Material package supplies the widgets and re-exports debugPrint for error reporting.
+// The Material package supplies widgets and re-exports debugPrint for error reporting.
 import 'package:material_ui/material_ui.dart';
 
 // The shared channel loads the launch text and returns the user's edit.
@@ -73,9 +75,12 @@ class _MessageScreenState extends State<MessageScreen> {
     try {
       // Snapshot the controller now. The channel carries a String, including empty text.
       await returnMessageToNative(_messageController.text);
-      // Back may already have closed the screen while the call was in flight.
-      // Request dismissal only after the host has accepted the result.
-      if (mounted) await SystemNavigator.pop();
+      // Android needs a request to finish its activity after accepting the result.
+      // On iOS the SwiftUI host clears its own sheet item when it accepts the edit.
+      // The mounted check accounts for Back removing the widget during the call.
+      if (mounted && defaultTargetPlatform == TargetPlatform.android) {
+        await SystemNavigator.pop();
+      }
     } on MissingPluginException {
       // A standalone runner has no receiving screen. Keep the current edit available.
     } on PlatformException catch (error) {

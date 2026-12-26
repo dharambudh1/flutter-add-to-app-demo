@@ -40,3 +40,11 @@ CODE_SIGN_STYLE = Automatic
 
 // Use modern header maps, which map header imports to files, for Xcode 27 compatibility.
 ALWAYS_SEARCH_USER_PATHS = NO
+
+// Flutter generates the local Swift package and its integration scripts here.
+// A path relative to this Xcode project works on a fresh checkout after packaging.
+FLUTTER_SWIFT_PACKAGE_OUTPUT = $(SRCROOT)/../flutter_module/build/ios/SwiftPackages
+
+// dyld resolves Flutter's @rpath libraries from Frameworks inside IOSHost.app.
+// Keep inherited search paths and add the installed app bundle's framework directory.
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks

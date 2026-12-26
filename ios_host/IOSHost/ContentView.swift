@@ -1,14 +1,37 @@
-// SwiftUI provides the View protocol and its standard text and layout APIs.
+// SwiftUI provides the native form, its bindings, and the sheet presentation API.
 import SwiftUI
 
-// This root view is the Phase 1 smoke test for native rendering.
+// The native screen owns the text and controls when Flutter is presented.
 struct ContentView: View {
-    // SwiftUI reads body to build the visible view. "some View" keeps the
-    // composed type inferred, including the type created by the frame modifier.
+    // @State keeps these values across SwiftUI redraws and refreshes views that read them.
+    @State private var message = ""
+    @State private var showsFlutter = false
+
+    // SwiftUI calls body to describe the visible UI. The some View return type
+    // lets Swift infer the concrete view built by the layout and modifiers.
     var body: some View {
-        // Expand the frame within the system safe area so the default center
-        // alignment places the text in the middle of the window.
-        Text("iOS host")
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Scrolling keeps the button reachable when the keyboard reduces the space.
+        ScrollView {
+            // The form shows one instruction, one editable field, and one action.
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Enter a message to send to Flutter.")
+
+                // The dollar prefix creates a two-way binding to the native state.
+                TextField("Message", text: $message)
+                    .textFieldStyle(.roundedBorder)
+
+                // The closure runs on tap and tells SwiftUI to present the sheet.
+                Button("Send to Flutter") {
+                    showsFlutter = true
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding(24)
+        }
+        // SwiftUI owns the presentation and sets the binding back to false after
+        // a swipe down. The native text stays in this view during the visit.
+        .sheet(isPresented: $showsFlutter) {
+            FlutterMessageView()
+        }
     }
 }

@@ -28,6 +28,11 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  # The iOS host consumes Flutter's generated Swift package. Set the feature
+  # for this module so package generation also works with an older user preference.
+  config:
+    enable-swift-package-manager: true
+
   # Flutter tooling uses this metadata to generate .android and .ios for the module.
   # The generated runners have their own identifiers, independent of the native hosts.
   module:

@@ -3,6 +3,8 @@
 <resources>
     <!-- The app name is visible in the system launcher. -->
     <string name="app_name">Add-to-App Demo</string>
-    <!-- This temporary Phase 1 text verifies that the native Compose host can render. -->
-    <string name="android_host_ready">Android host</string>
+    <!-- These strings provide the native form's instructions, accessible field name, and action. -->
+    <string name="native_message_instruction">Enter a message to send to Flutter.</string>
+    <string name="native_message_field_name">Message</string>
+    <string name="send_to_flutter">Send to Flutter</string>
 </resources>

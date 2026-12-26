@@ -7,15 +7,28 @@
         android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <!-- The relative class name resolves under the app namespace. The launcher
-             runs outside this app, so it needs this activity to be exported. -->
+             needs this activity to be exported. adjustResize lets the native form
+             account for the on-screen keyboard. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <!-- MAIN makes this the entry point. LAUNCHER places it in the app list. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- FlutterActivity renders the shared Dart screen. Only this app can
+             launch it. Flutter handles the listed configuration changes without
+             recreating the activity, and hardware acceleration supports rendering.
+             adjustResize lets the Flutter form account for the on-screen keyboard. -->
+        <activity
+            android:name="io.flutter.embedding.android.FlutterActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

@@ -17,18 +17,18 @@ Flutter Add-to-App lets an existing application keep its native entry point and 
 
 ## Project status
 
-The project is in Phase 1. The two native hosts and the Flutter module start independently. Each shows a short readiness message so it is easy to verify which app started.
+The Android host builds the Flutter module from source and opens it from a native Compose form. Both screens accept text. The Flutter action and Android Back both return to the Compose form. Passing text between the screens is the next milestone.
 
 | Milestone | Status |
 | --- | --- |
 | Fresh Android host, iOS host, and Flutter module | Built and launched independently |
-| Android source integration with `FlutterActivity` | Pending |
+| Android source integration with `FlutterActivity` | Build, launch, and navigation verified on the API 37 emulator |
 | Android bidirectional `MethodChannel` | Pending |
 | iOS integration with `FlutterViewController` | Pending |
 | iOS bidirectional `FlutterMethodChannel` | Pending |
 | End-to-end tests and demo screenshots | Pending |
 
-The planned user flow is the same on both platforms. Type a message in the native text field, tap **Send to Flutter**, edit the prefilled text in Flutter, and tap **Send to Native**. The return should update the existing native field. Back navigation or dismissal should preserve its original value.
+The finished flow will be the same on both platforms. Type a message in the native text field, tap **Send to Flutter**, edit the prefilled text in Flutter, and tap **Send to Native**. The return should update the existing native field. Back navigation or dismissal should preserve its original value.
 
 ## Project structure
 
@@ -71,7 +71,7 @@ add_to_app_demo/
 └── README.md
 ```
 
-- **Android host.** [Gradle settings](android_host/settings.gradle.kts) select the repositories and register `:app`. The [app build script](android_host/app/build.gradle.kts) pins AGP, Kotlin, Compose, and SDK settings. [Gradle properties](android_host/gradle.properties) configure AndroidX and the build JVM. The [manifest](android_host/app/src/main/AndroidManifest.xml) declares the launcher activity and references [string resources](android_host/app/src/main/res/values/strings.xml). [MainActivity](android_host/app/src/main/kotlin/com/example/addtoappdemo/android/MainActivity.kt) uses `setContent` to attach the native Compose UI. The Gradle wrapper pins the Gradle version independently of any system installation.
+- **Android host.** [Gradle settings](android_host/settings.gradle.kts) pin AGP, select repositories, and register `:app` and the generated `:flutter` library. The [app build script](android_host/app/build.gradle.kts) declares Kotlin, Compose, SDK settings, and the Flutter project dependency. [Gradle properties](android_host/gradle.properties) configure AndroidX and the build JVM. The [manifest](android_host/app/src/main/AndroidManifest.xml) declares the launcher activity and references [string resources](android_host/app/src/main/res/values/strings.xml). [MainActivity](android_host/app/src/main/kotlin/com/example/addtoappdemo/android/MainActivity.kt) uses `setContent` to attach the native Compose UI. The Gradle wrapper pins the Gradle version independently of any system installation.
 - **iOS host.** The [Xcode project](ios_host/IOSHost.xcodeproj/project.pbxproj) defines the application target, source membership, and build phases. The [shared scheme](ios_host/IOSHost.xcodeproj/xcshareddata/xcschemes/IOSHost.xcscheme) defines which target Xcode builds and launches. [Config.xcconfig](ios_host/Config.xcconfig) holds deployment, language mode, bundle identifier, and generated Info.plist settings. [IOSHostApp](ios_host/IOSHost/IOSHostApp.swift) declares the SwiftUI entry point and window scene. [ContentView](ios_host/IOSHost/ContentView.swift) renders the native startup screen.
 - **Flutter module.** [pubspec.yaml](flutter_module/pubspec.yaml) specifies the Dart SDK, dependencies, and module identifiers. [pubspec.lock](flutter_module/pubspec.lock) records the exact resolution. [lib/main.dart](flutter_module/lib/main.dart) starts the Dart widget tree. [analysis_options.yaml](flutter_module/analysis_options.yaml) configures linting. The [widget test](flutter_module/test/widget_test.dart) checks the standalone screen.
 - **Generated files.** Flutter maintains `.metadata` and regenerates the module's hidden `.android/` and `.ios/` platform runners. Those runners make `flutter run` possible independently of the native hosts. Keep edits in the maintained Dart sources or native host projects. The [root ignore rules](.gitignore) and the project-level rules exclude generated runners, local build outputs, caches, and signing material. The module metadata, dependency lockfile, Gradle wrapper, Xcode project, and shared scheme belong in the repository.
@@ -89,7 +89,7 @@ add_to_app_demo/
 | iOS deployment target | iOS 15.0 |
 | Flutter dependencies | Official Material UI 1.14.0 and Flutter Lints 6.0.0 |
 
-Android uses Compose BOM 2026.09.00 because its Compose UI artifacts support the installed API 37.0 SDK. The later 2026.11.01 and 2026.12.00 BOMs resolve Compose UI artifacts that require API 37.1. Flutter's generated Android runner carries its own build settings. The standalone checks below verify the native hosts and generated runners separately. Host integration compatibility will be validated when wiring the projects together. [AGP 9.5 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Compose BOM guidance](https://developer.android.com/develop/ui/compose/bom) · [Flutter deployment platforms](https://docs.flutter.dev/reference/supported-platforms)
+Android uses Compose BOM 2026.09.00 because its Compose UI artifacts support the installed API 37.0 SDK. The later 2026.11.01 and 2026.12.00 BOMs resolve Compose UI artifacts that require API 37.1. Flutter's standalone Android runner carries its own build settings. The native Android host uses the versions in this table to build and package Flutter from source. [AGP 9.5 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Compose BOM guidance](https://developer.android.com/develop/ui/compose/bom) · [Flutter deployment platforms](https://docs.flutter.dev/reference/supported-platforms)
 
 ## Run the standalone projects
 
@@ -100,9 +100,10 @@ Start each command block from the repository root. Install Flutter 3.50.0, JDK 1
 ### Android host
 
 ```sh
-cd android_host
 export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+(cd flutter_module && flutter pub get)
+cd android_host
 "$ANDROID_HOME/platform-tools/adb" devices -l
 ANDROID_DEVICE_ID=emulator-5554
 ./gradlew :app:assembleDebug
@@ -110,7 +111,19 @@ ANDROID_DEVICE_ID=emulator-5554
 "$ANDROID_HOME/platform-tools/adb" -s "$ANDROID_DEVICE_ID" shell am start -W -n com.example.addtoappdemo.android/.MainActivity
 ```
 
-The wrapper downloads the pinned Gradle distribution on first use. `:app:assembleDebug` produces a debug APK, and `adb` installs it and starts the launcher activity. The expected screen reads **Android host**. Setting `JAVA_HOME` and `ANDROID_HOME` explicitly is useful when multiple JDKs or SDKs are installed.
+The wrapper downloads the pinned Gradle distribution on first use. `:app:assembleDebug` produces a debug APK, and `adb` installs it and starts the Compose form. Setting `JAVA_HOME` and `ANDROID_HOME` explicitly is useful when multiple JDKs or SDKs are installed.
+
+The first `flutter pub get` in a fresh checkout is required because it creates the ignored `.android/include_flutter.groovy` script and the module's local SDK settings. The host's settings apply that script to register `:flutter`, and the app depends on it with `implementation(project(":flutter"))`. Gradle invokes Flutter's build plugin to compile the Dart source and packages the generated assets along with the Flutter engine. The engine repository uses Flutter's default download host unless `FLUTTER_STORAGE_BASE_URL` is set. The APK includes engine binaries for `armeabi-v7a`, `arm64-v8a`, and `x86_64`. [Flutter Android source integration](https://docs.flutter.dev/add-to-app/android/project-setup)
+
+Tap **Send to Flutter** to open the Flutter form. The host builds an explicit Android intent with `FlutterActivity.withNewEngine()`, which gives each launch its own engine. The manifest registers the activity for internal launches and declares the configuration changes Flutter handles. `FlutterActivity` starts Dart and owns engine cleanup. **Send to Native** currently calls Flutter's `SystemNavigator.pop()` to finish that Android activity. Android Back also finishes it when the keyboard is closed. Compose keeps the current native text in `rememberSaveable`. [Flutter activity setup](https://docs.flutter.dev/add-to-app/android/add-flutter-screen) · [SystemNavigator.pop](https://api.flutter.dev/flutter/services/SystemNavigator/pop.html)
+
+```mermaid
+flowchart LR
+    A["Native Compose form"] -->|"Send to Flutter"| B["FlutterActivity starts a new engine"]
+    B --> C["Dart displays the Flutter form"]
+    C -->|"Send to Native or Android Back"| D["FlutterActivity finishes"]
+    D -->|"Activity releases its engine"| A
+```
 
 ### iOS host
 
@@ -140,7 +153,7 @@ flutter run --no-pub --no-resident -d "$ANDROID_DEVICE_ID"
 flutter run --no-pub --no-resident -d "$IOS_SIMULATOR_ID"
 ```
 
-`flutter pub get` resolves packages against the lockfile and prepares the generated runners. The analyzer checks the maintained Dart files, and the widget test builds and inspects the app in a test environment. Each `flutter run` uses a generated standalone wrapper and should display **Flutter module**. Omit `--no-resident` when you want the Flutter session to stay open for hot reload.
+`flutter pub get` resolves packages against the lockfile and prepares the generated runners. The analyzer checks the maintained Dart files, and the widget test builds and inspects the editable form in a test environment. Each `flutter run` uses a generated standalone wrapper. Omit `--no-resident` when you want the Flutter session to stay open for hot reload.
 
 The two native projects were created directly as Android Gradle and Xcode projects. To recreate the Flutter scaffold in a fresh project directory, use the module template.
 
@@ -156,17 +169,18 @@ flutter create --template=module --org com.example.addtoappdemo \
 
 | Check | Result |
 | --- | --- |
-| Native Android debug APK | Installed and cold-launched on the API 37 emulator. UI inspection confirmed **Android host**. |
+| Android debug APK with Flutter source integration | Built and installed on the API 37 emulator. Inspected the APK to confirm the Dart bundle and all three engine binaries. |
+| Android navigation | Entered **Hello from Native**, opened Flutter, edited its empty field, returned via **Send to Native**, and verified the native text was preserved. Reopened Flutter, verified an empty field, and checked that system Back also preserved native text. |
 | Native iOS Debug app | Built and launched on an iPhone 18 Pro simulator running iOS 27.3. The screen showed **iOS host**. |
-| Flutter analyzer and widget test | Analysis reported no issues. The standalone render smoke test passed. |
-| Flutter standalone Android runner | Built and launched on the API 37 emulator. The screen showed **Flutter module**. |
-| Flutter standalone iOS runner | Built and launched on the iPhone 18 Pro simulator running iOS 27.3. The screen showed **Flutter module**. |
+| Flutter analyzer and widget test | Analysis reported no issues. The editable Flutter form test passed. |
+| Flutter standalone runners | Phase 1 startup screen built and launched successfully on both the API 37 emulator and the iOS 27.3 simulator. The updated form has been tested in the Android host and in the widget test. |
 
-Physical devices, release builds, embedded Flutter, and text exchange are unverified at this stage. The minimum deployment targets describe configured support floors. Runtime checks above used the listed emulator and simulator versions.
+Physical devices, release builds, iOS host embedding, and text exchange are unverified at this stage. The minimum deployment targets describe configured support floors. Runtime checks above used the listed emulator and simulator versions.
 
 ## Troubleshooting
 
 - **Android build runs out of Java heap at `:app:mergeExtDexDebug`.** The first host build failed while D8 merged dependency bytecode. The project's `android_host/gradle.properties` sets `org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8`. The debug build passed with that heap setting. Git ignores JVM heap dumps.
+- **Gradle reports that Flutter's plugin added a Maven repository.** This warning comes from the plugin adding a project-level repository while the host prefers its centralized repository list. The same engine repository is declared in the host settings, and the debug build succeeded.
 - **Xcode warns about traditional headermaps.** The initial host build used Xcode's legacy header search default. `ALWAYS_SEARCH_USER_PATHS = NO` in `ios_host/Config.xcconfig` resolved the warning on Xcode 27.3.
 - **Flutter reports that Swift Package Manager is disabled.** This message was observed with the local Flutter CLI configuration. The standalone iOS runner built and launched successfully on that machine. The iOS host's dependency integration will be validated during the iOS Add-to-App phase.
 

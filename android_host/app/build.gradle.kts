@@ -1,6 +1,7 @@
 plugins {
     // AGP packages the APK and compiles Kotlin through its built-in Kotlin support.
-    id("com.android.application") version "9.5.3"
+    // settings.gradle.kts pins the version used by this app and the Flutter library.
+    id("com.android.application")
 
     // This compiler plugin transforms @Composable functions so Compose can update the UI.
     // It also brings the matching Kotlin Gradle plugin onto AGP's plugin classpath.
@@ -29,6 +30,12 @@ android {
         // Android compares the integer for updates and exposes the string to users.
         versionCode = 1
         versionName = "0.1.0"
+
+        // An ABI identifies a native CPU binary format. Package only the formats
+        // Flutter ships so Android never selects an ABI missing the engine library.
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
     }
 
     // Explicit Java 17 settings match Flutter's Android source integration requirements.
@@ -54,4 +61,8 @@ dependencies {
 
     // Material 3 provides the theme, surface, and text used by the smoke-test screen.
     implementation("androidx.compose.material3:material3")
+
+    // Build the shared Dart module from source as part of the host Gradle build.
+    // Gradle selects the matching Android library variant for each host build type.
+    implementation(project(":flutter"))
 }

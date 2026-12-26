@@ -1,0 +1,7 @@
+# Local build products, indexes, and simulator verification artifacts.
+DerivedData/
+build/
+
+# Xcode saves personal schemes, breakpoints, and window settings here.
+xcuserdata/
+*.xcuserstate

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The shared scheme gives both Xcode and xcodebuild the same app to build and run. -->
+<Scheme version="1.7">
+   <!-- The build flags make the app available to each standard Xcode action. -->
+   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+      <BuildActionEntries>
+         <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+            <!-- BlueprintIdentifier refers to the PBXNativeTarget in project.pbxproj. -->
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A1000000000000000000000B" BuildableName="IOSHost.app" BlueprintName="IOSHost" ReferencedContainer="container:IOSHost.xcodeproj"/>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <!-- Test and analyze use Debug. The scaffold has no dedicated test target. -->
+   <TestAction buildConfiguration="Debug"/>
+   <AnalyzeAction buildConfiguration="Debug"/>
+   <!-- Run launches the built app with Xcode's standard LLDB debugger. -->
+   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB">
+      <BuildableProductRunnable runnableDebuggingMode="0">
+         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A1000000000000000000000B" BuildableName="IOSHost.app" BlueprintName="IOSHost" ReferencedContainer="container:IOSHost.xcodeproj"/>
+      </BuildableProductRunnable>
+   </LaunchAction>
+   <!-- Profile and archive use the optimized Release configuration. -->
+   <ProfileAction buildConfiguration="Release">
+      <BuildableProductRunnable runnableDebuggingMode="0">
+         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A1000000000000000000000B" BuildableName="IOSHost.app" BlueprintName="IOSHost" ReferencedContainer="container:IOSHost.xcodeproj"/>
+      </BuildableProductRunnable>
+   </ProfileAction>
+   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+</Scheme>

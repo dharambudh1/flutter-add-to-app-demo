@@ -1,0 +1,75 @@
+# macOS metadata and per-user IDE files.
+.DS_Store
+.AppleDouble
+._*
+.idea/
+*.iml
+*.swp
+
+# Shared build output and local Gradle caches. Keep the Gradle wrapper
+# scripts, gradle-wrapper.jar, and gradle-wrapper.properties in source control.
+build/
+.gradle/
+.gradle-user-home/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+
+# JVM diagnostics can contain memory contents or local machine details.
+*.hprof
+hs_err_pid*.log
+replay_pid*.log
+
+# Android Studio writes the local SDK path here. App packages are build outputs.
+local.properties
+*.apk
+*.aab
+*.ap_
+*.aar
+
+# Flutter tooling regenerates these module runners. Keep .metadata and pubspec.lock
+# so the module type and Dart dependency resolution can be reproduced.
+/flutter_module/.android/
+/flutter_module/.ios/
+.dart_tool/
+.pub/
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+app.*.symbols
+app.*.map.json
+
+# Xcode and SwiftPM build products and personal Xcode state. Keep Xcode projects,
+# shared schemes, and dependency lockfiles such as Package.resolved and Podfile.lock.
+DerivedData/
+.build/
+Pods/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+*.xcresult/
+*.xcarchive/
+*.dSYM/
+*.ipa
+*.xcframework/
+
+# Local environment values, credentials, and signing material.
+.env
+.env.*
+credentials.properties
+secrets.properties
+keystore.properties
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.p8
+*.pem
+*.key
+*.cer
+*.crt
+*.der
+*.mobileprovision
+*.provisionprofile

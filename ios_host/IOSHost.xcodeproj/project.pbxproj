@@ -1,0 +1,174 @@
+// !$*UTF8*$!
+{
+	// Xcode's project file format version. The objects below refer to each other by ID.
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+
+		// File references identify source paths. Build-file entries assign them to a build phase.
+		A10000000000000000000001 /* IOSHostApp.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A10000000000000000000003 /* IOSHostApp.swift */;
+		};
+		A10000000000000000000002 /* ContentView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A10000000000000000000004 /* ContentView.swift */;
+		};
+		A10000000000000000000003 /* IOSHostApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = IOSHostApp.swift;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000004 /* ContentView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ContentView.swift;
+			sourceTree = "<group>";
+		};
+		// The app bundle is generated under Xcode's build products directory.
+		A10000000000000000000005 /* IOSHost.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			path = IOSHost.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+
+		// Groups organize the Xcode navigator. A group with a path also resolves file paths.
+		A10000000000000000000006 /* Main group */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000007 /* IOSHost */,
+				A10000000000000000000011 /* Config.xcconfig */,
+				A10000000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* IOSHost */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000003 /* IOSHostApp.swift */,
+				A10000000000000000000004 /* ContentView.swift */,
+			);
+			path = IOSHost;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000005 /* IOSHost.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+
+		// Compile these files in normal builds. The phase is also available when archiving.
+		A10000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* IOSHostApp.swift in Sources */,
+				A10000000000000000000002 /* ContentView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		// Builds can link system SwiftUI through its Swift import. This phase is where
+		// dependencies that require explicit linking can be added later.
+		A1000000000000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		// The native app target connects the build configurations and phases to IOSHost.app.
+		A1000000000000000000000B /* IOSHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000013 /* Target configurations */;
+			buildPhases = (
+				A10000000000000000000009 /* Sources */,
+				A1000000000000000000000A /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = IOSHost;
+			productName = IOSHost;
+			productReference = A10000000000000000000005 /* IOSHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+
+		// The project registers its target and references the navigator and configuration objects.
+		A1000000000000000000000C /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = A10000000000000000000012 /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = A10000000000000000000006 /* Main group */;
+			productRefGroup = A10000000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A1000000000000000000000B /* IOSHost */,);
+		};
+
+		// Project configurations inherit their shared defaults from Config.xcconfig.
+		A1000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000011 /* Config.xcconfig */;
+			buildSettings = {
+				// Keep application code unoptimized for predictable debugger stepping.
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1000000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000011 /* Config.xcconfig */;
+			buildSettings = {
+				// Optimize across Swift source files for a release build.
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		// The single target inherits the project's settings for both configurations.
+		A1000000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {};
+			name = Debug;
+		};
+		A10000000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {};
+			name = Release;
+		};
+		// SOURCE_ROOT is the directory containing the Xcode project.
+		A10000000000000000000011 /* Config.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Config.xcconfig;
+			sourceTree = SOURCE_ROOT;
+		};
+		// Configuration lists pair each variant with its settings. The shared scheme
+		// selects Debug for everyday runs and Release when archiving.
+		A10000000000000000000012 /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000D /* Debug */,
+				A1000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000013 /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000F /* Debug */,
+				A10000000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	// Xcode begins reading the object graph from the PBXProject above.
+	rootObject = A1000000000000000000000C /* Project object */;
+}

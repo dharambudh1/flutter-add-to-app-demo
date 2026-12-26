@@ -1,0 +1,12 @@
+# Start with the recommended Flutter and Dart lint settings from flutter_lints.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  # Analyze maintained Dart sources. The platform wrappers and build products
+  # belong to Flutter tooling and can be regenerated.
+  exclude:
+    - build/**
+    - .android/**
+    - .ios/**
+    - android/**
+    - ios/**

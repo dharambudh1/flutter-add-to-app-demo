@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A stable resource ID lets the manifest and Compose reference Android-managed text. -->
+<resources>
+    <!-- The app name is visible in the system launcher. -->
+    <string name="app_name">Add-to-App Demo</string>
+    <!-- This temporary Phase 1 text verifies that the native Compose host can render. -->
+    <string name="android_host_ready">Android host</string>
+</resources>

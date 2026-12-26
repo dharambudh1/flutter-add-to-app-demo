@@ -1,0 +1,12 @@
+# Local Gradle state, downloaded dependencies, and build outputs.
+.gradle/
+.gradle-user-home/
+.kotlin/
+build/
+
+# Android Studio stores machine-specific project settings here.
+.idea/
+*.iml
+
+# Android Studio can generate this file with an absolute SDK path.
+local.properties

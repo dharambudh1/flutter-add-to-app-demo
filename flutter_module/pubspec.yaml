@@ -1,0 +1,36 @@
+# The package name is used in Dart imports. The description identifies its role.
+name: flutter_module
+description: "Shared Flutter module for the Android and iOS Add-to-App demo."
+
+# Prevent this repository's internal Flutter module from being published to pub.dev.
+publish_to: none
+
+# The version and build number apply to the generated standalone runners.
+# Each native host has independent version settings.
+version: 1.0.0+1
+
+environment:
+  # Use the Dart SDK bundled with Flutter 3.50 or a compatible Dart 3 release.
+  sdk: ^3.14.0
+
+dependencies:
+  # The installed Flutter SDK provides the widget framework and platform services.
+  flutter:
+    sdk: flutter
+  # Flutter 3.50 uses this official package for standard Material widgets.
+  material_ui: ^1.0.0
+
+dev_dependencies:
+  # The SDK's widget-test library verifies rendering without a running native host.
+  flutter_test:
+    sdk: flutter
+  # Apply Flutter's recommended static analysis rules during development.
+  flutter_lints: ^6.0.0
+
+flutter:
+  # Flutter tooling uses this metadata to generate .android and .ios for the module.
+  # The generated runners have their own identifiers, independent of the native hosts.
+  module:
+    androidX: true
+    androidPackage: com.example.addtoappdemo.flutter_module
+    iosBundleIdentifier: com.example.addtoappdemo.flutterModule

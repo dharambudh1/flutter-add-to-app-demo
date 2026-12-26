@@ -1,0 +1,42 @@
+// The base SDK tracks the installed Xcode. The destination selects device or simulator.
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+
+// The deployment target is the oldest iOS release supported by this app.
+// iOS 15 matches the minimum in Flutter 3.50's supported-platform documentation.
+IPHONEOS_DEPLOYMENT_TARGET = 15.0
+
+// Select the Swift 6 language mode, including its compile-time concurrency checks.
+SWIFT_VERSION = 6.0
+
+// Values 1 and 2 identify the iPhone and iPad device families.
+TARGETED_DEVICE_FAMILY = 1,2
+
+// The bundle identifier identifies this app on the device.
+// The target name also determines the executable and app bundle names.
+PRODUCT_BUNDLE_IDENTIFIER = com.example.addtoappdemo.ios
+PRODUCT_NAME = $(TARGET_NAME)
+
+// Xcode writes the public version and the internal build number into Info.plist.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Generate Info.plist from the build settings and set the home screen name.
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = Add-to-App Demo
+
+// Generate the native scene manifest and default launch-screen metadata.
+// SwiftUI supplies the real window content through WindowGroup.
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+
+// List all orientations supported by this simple view, including iPad multitasking.
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+
+// Xcode can manage provisioning when a signing team is supplied for a physical device.
+// Simulator verification uses CODE_SIGNING_ALLOWED=NO on the command line.
+CODE_SIGN_STYLE = Automatic
+
+// Use modern header maps, which map header imports to files, for Xcode 27 compatibility.
+ALWAYS_SEARCH_USER_PATHS = NO

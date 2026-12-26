@@ -10,6 +10,7 @@ Flutter Add-to-App lets an existing application keep its native entry point and 
 - [Project structure](#project-structure)
 - [Verified toolchain](#verified-toolchain)
 - [Run the standalone projects](#run-the-standalone-projects)
+- [Android message exchange](#android-message-exchange)
 - [Verification](#verification)
 - [Troubleshooting](#troubleshooting)
 - [References](#references)
@@ -17,13 +18,13 @@ Flutter Add-to-App lets an existing application keep its native entry point and 
 
 ## Project status
 
-The Android host builds the Flutter module from source and opens it from a native Compose form. Both screens accept text. The Flutter action and Android Back both return to the Compose form. Passing text between the screens is the next milestone.
+The Android host builds the Flutter module from source and opens it from a native Compose form. Flutter starts with the native field's current text. **Send to Native** returns the edit to that same Compose field. Android Back cancels the visit and preserves the original native text.
 
 | Milestone | Status |
 | --- | --- |
 | Fresh Android host, iOS host, and Flutter module | Built and launched independently |
 | Android source integration with `FlutterActivity` | Build, launch, and navigation verified on the API 37 emulator |
-| Android bidirectional `MethodChannel` | Pending |
+| Android bidirectional `MethodChannel` | Round trip verified on the API 37 emulator |
 | iOS integration with `FlutterViewController` | Pending |
 | iOS bidirectional `FlutterMethodChannel` | Pending |
 | End-to-end tests and demo screenshots | Pending |
@@ -47,7 +48,9 @@ add_to_app_demo/
 │       ├── build.gradle.kts
 │       └── src/main/
 │           ├── AndroidManifest.xml
-│           ├── kotlin/com/example/addtoappdemo/android/MainActivity.kt
+│           ├── kotlin/com/example/addtoappdemo/android/
+│           │   ├── MainActivity.kt
+│           │   └── FlutterMessageActivity.kt
 │           └── res/values/strings.xml
 ├── ios_host/
 │   ├── .gitignore
@@ -65,15 +68,17 @@ add_to_app_demo/
 │   ├── analysis_options.yaml
 │   ├── pubspec.yaml
 │   ├── pubspec.lock
-│   ├── lib/main.dart
+│   ├── lib/
+│   │   ├── main.dart
+│   │   └── message_channel.dart
 │   └── test/widget_test.dart
 ├── .gitignore
 └── README.md
 ```
 
-- **Android host.** [Gradle settings](android_host/settings.gradle.kts) pin AGP, select repositories, and register `:app` and the generated `:flutter` library. The [app build script](android_host/app/build.gradle.kts) declares Kotlin, Compose, SDK settings, and the Flutter project dependency. [Gradle properties](android_host/gradle.properties) configure AndroidX and the build JVM. The [manifest](android_host/app/src/main/AndroidManifest.xml) declares the launcher activity and references [string resources](android_host/app/src/main/res/values/strings.xml). [MainActivity](android_host/app/src/main/kotlin/com/example/addtoappdemo/android/MainActivity.kt) uses `setContent` to attach the native Compose UI. The Gradle wrapper pins the Gradle version independently of any system installation.
+- **Android host.** [Gradle settings](android_host/settings.gradle.kts) pin AGP, select repositories, and register `:app` and the generated `:flutter` library. The [app build script](android_host/app/build.gradle.kts) declares Kotlin, Compose, SDK settings, and the Flutter project dependency. [Gradle properties](android_host/gradle.properties) configure AndroidX and the build JVM. The [manifest](android_host/app/src/main/AndroidManifest.xml) declares the launcher and Flutter activities and references [string resources](android_host/app/src/main/res/values/strings.xml). [MainActivity](android_host/app/src/main/kotlin/com/example/addtoappdemo/android/MainActivity.kt) attaches the Compose form. [FlutterMessageActivity](android_host/app/src/main/kotlin/com/example/addtoappdemo/android/FlutterMessageActivity.kt) owns the Flutter screen and its Android channel handler. The Gradle wrapper pins the Gradle version independently of any system installation.
 - **iOS host.** The [Xcode project](ios_host/IOSHost.xcodeproj/project.pbxproj) defines the application target, source membership, and build phases. The [shared scheme](ios_host/IOSHost.xcodeproj/xcshareddata/xcschemes/IOSHost.xcscheme) defines which target Xcode builds and launches. [Config.xcconfig](ios_host/Config.xcconfig) holds deployment, language mode, bundle identifier, and generated Info.plist settings. [IOSHostApp](ios_host/IOSHost/IOSHostApp.swift) declares the SwiftUI entry point and window scene. [ContentView](ios_host/IOSHost/ContentView.swift) renders the native startup screen.
-- **Flutter module.** [pubspec.yaml](flutter_module/pubspec.yaml) specifies the Dart SDK, dependencies, and module identifiers. [pubspec.lock](flutter_module/pubspec.lock) records the exact resolution. [lib/main.dart](flutter_module/lib/main.dart) starts the Dart widget tree. [analysis_options.yaml](flutter_module/analysis_options.yaml) configures linting. The [widget test](flutter_module/test/widget_test.dart) checks the standalone screen.
+- **Flutter module.** [pubspec.yaml](flutter_module/pubspec.yaml) specifies the Dart SDK, dependencies, and module identifiers. [pubspec.lock](flutter_module/pubspec.lock) records the exact resolution. [lib/main.dart](flutter_module/lib/main.dart) initializes Flutter and starts the Dart widget tree with the text received by [message_channel.dart](flutter_module/lib/message_channel.dart). [analysis_options.yaml](flutter_module/analysis_options.yaml) configures linting. The [widget test](flutter_module/test/widget_test.dart) verifies the field is prefilled and editable.
 - **Generated files.** Flutter maintains `.metadata` and regenerates the module's hidden `.android/` and `.ios/` platform runners. Those runners make `flutter run` possible independently of the native hosts. Keep edits in the maintained Dart sources or native host projects. The [root ignore rules](.gitignore) and the project-level rules exclude generated runners, local build outputs, caches, and signing material. The module metadata, dependency lockfile, Gradle wrapper, Xcode project, and shared scheme belong in the repository.
 
 ## Verified toolchain
@@ -115,14 +120,17 @@ The wrapper downloads the pinned Gradle distribution on first use. `:app:assembl
 
 The first `flutter pub get` in a fresh checkout is required because it creates the ignored `.android/include_flutter.groovy` script and the module's local SDK settings. The host's settings apply that script to register `:flutter`, and the app depends on it with `implementation(project(":flutter"))`. Gradle invokes Flutter's build plugin to compile the Dart source and packages the generated assets along with the Flutter engine. The engine repository uses Flutter's default download host unless `FLUTTER_STORAGE_BASE_URL` is set. The APK includes engine binaries for `armeabi-v7a`, `arm64-v8a`, and `x86_64`. [Flutter Android source integration](https://docs.flutter.dev/add-to-app/android/project-setup)
 
-Tap **Send to Flutter** to open the Flutter form. The host builds an explicit Android intent with `FlutterActivity.withNewEngine()`, which gives each launch its own engine. The manifest registers the activity for internal launches and declares the configuration changes Flutter handles. `FlutterActivity` starts Dart and owns engine cleanup. **Send to Native** currently calls Flutter's `SystemNavigator.pop()` to finish that Android activity. Android Back also finishes it when the keyboard is closed. Compose keeps the current native text in `rememberSaveable`. [Flutter activity setup](https://docs.flutter.dev/add-to-app/android/add-flutter-screen) · [SystemNavigator.pop](https://api.flutter.dev/flutter/services/SystemNavigator/pop.html)
+Tap **Send to Flutter** to open the Flutter form with the current native text. The host uses `FlutterActivity.NewEngineIntentBuilder` to launch its registered `FlutterMessageActivity` subclass with a fresh engine and the current text in an Android intent extra. The manifest declares the screen for internal launches and lists configuration changes delegated to Flutter. The parent activity starts Dart and owns engine cleanup. **Send to Native** sends the edited text and requests dismissal after Android acknowledges it. Android Back cancels an unsubmitted edit once the keyboard is closed. Compose keeps the native text in `rememberSaveable`. [Flutter activity setup](https://docs.flutter.dev/add-to-app/android/add-flutter-screen) · [SystemNavigator.pop](https://api.flutter.dev/flutter/services/SystemNavigator/pop.html)
 
 ```mermaid
 flowchart LR
     A["Native Compose form"] -->|"Send to Flutter"| B["FlutterActivity starts a new engine"]
     B --> C["Dart displays the Flutter form"]
-    C -->|"Send to Native or Android Back"| D["FlutterActivity finishes"]
-    D -->|"Activity releases its engine"| A
+    C -->|"Send to Native"| D["Return edited text"]
+    C -->|"Android Back"| E["Cancel and keep native text"]
+    D --> F["Finish activity and release its engine"]
+    E --> F
+    F --> A
 ```
 
 ### iOS host
@@ -165,17 +173,70 @@ flutter create --template=module --org com.example.addtoappdemo \
 
 `--template=module` gives Flutter the metadata it needs to embed the project later. `--org` sets the prefix for generated module identifiers. `--no-pub` defers dependency resolution until the maintained source and dependencies are in place. Use the checked-in sources when working with this repository.
 
+## Android message exchange
+
+The channel name is `com.example.addtoappdemo/messages`. Both sides use the default `StandardMethodCodec`. It encodes method names, values, and reply envelopes as bytes. The `BinaryMessenger` sends those bytes between Android and Dart for the engine attached to this visit.
+
+| Method | Direction | Arguments | Success reply | Purpose |
+| --- | --- | --- | --- | --- |
+| `flutterReady` | Dart → Android | None | `null` after the next call is acknowledged | Tell the host that the Dart handler is installed. |
+| `setInitialMessage` | Android → Dart | A `String`, including an empty string | `true` | Deliver the launch snapshot and acknowledge receipt. |
+| `returnMessage` | Dart → Android | A `String`, including an empty string | `null` after storing an activity result | Accept the edited text so Dart can request dismissal. |
+
+### Android initial message
+
+```mermaid
+sequenceDiagram
+    participant Native as Android Compose
+    participant Host as FlutterMessageActivity
+    participant Dart as Dart entry point
+    Native->>Host: Start activity with current text in Intent
+    Host->>Host: Register channel handler during engine setup
+    Host->>Dart: Start Dart
+    Dart->>Dart: Initialize bindings and register setInitialMessage
+    Dart->>Host: flutterReady()
+    Host->>Dart: setInitialMessage(text)
+    Dart->>Dart: Validate and store the String
+    Dart-->>Host: true
+    Host-->>Dart: Success
+    Dart->>Dart: Build the first frame with the prefilled controller
+```
+
+Android registers its handler in `configureFlutterEngine`, before the new engine runs Dart. Dart registers the receiving handler before it calls `flutterReady`. The Android main thread starts the outbound call and receives its reply asynchronously. Dart's `await` lets its event loop handle `setInitialMessage` while the readiness reply is pending. Once both calls finish, `runApp` builds the form and `initState` seeds its `TextEditingController`. Each new visit uses the native field's value at the time of the tap.
+
+Dart validates that the payload is a string. Android relays a channel error if the call fails or the acknowledgement is invalid. A standalone runner returns `MissingPluginException` for the readiness call, and the form opens empty. Other platform errors log the error code and also fall back to an empty form. Dart removes its startup handler after the handshake, the state disposes its controller on removal, and Android removes its channel handler in `cleanUpFlutterEngine`. [Flutter platform channels](https://docs.flutter.dev/platform-integration/platform-channels)
+
+### Flutter-to-Android return
+
+```mermaid
+sequenceDiagram
+    participant Dart as Flutter form
+    participant Host as FlutterMessageActivity
+    participant Native as Android Compose
+    Dart->>Host: returnMessage(edited text)
+    Host->>Host: Validate String and store RESULT_OK with text
+    Host-->>Dart: Success
+    Dart->>Host: SystemNavigator.pop()
+    Host-->>Native: Android delivers activity result on finish
+    Native->>Native: Update the existing field
+```
+
+Android's `MethodChannel` handler validates the decoded argument and stores it in a result `Intent`. Dart waits for the acknowledgement before calling `SystemNavigator.pop()`, so the result is available before the activity closes. The Compose form uses `rememberLauncherForActivityResult` with `StartActivityForResult`. Its callback applies the text only when the result is `RESULT_OK` and the extra contains a string. An empty string clears the field. Back before submission returns `RESULT_CANCELED` and leaves the original field value intact. [Android Activity Result API](https://developer.android.com/training/basics/intents/result)
+
+The Flutter button is disabled while a return request is in flight. If the host rejects the call or no native handler is registered, Flutter keeps the edit and enables the button again. A `mounted` check guards state updates and dismissal after each asynchronous operation. The standalone module therefore keeps its field editable when its button is tapped.
+
 ## Verification
 
 | Check | Result |
 | --- | --- |
 | Android debug APK with Flutter source integration | Built and installed on the API 37 emulator. Inspected the APK to confirm the Dart bundle and all three engine binaries. |
-| Android navigation | Entered **Hello from Native**, opened Flutter, edited its empty field, returned via **Send to Native**, and verified the native text was preserved. Reopened Flutter, verified an empty field, and checked that system Back also preserved native text. |
+| Android bidirectional message exchange | On the API 37 emulator, **Hello from Native** prefilled Flutter and **Hello from Flutter** updated the Android field. Repeated launches preserved punctuation in both directions. Returning an empty string cleared the native field. Back discarded an unsubmitted edit and preserved the original native text. |
 | Native iOS Debug app | Built and launched on an iPhone 18 Pro simulator running iOS 27.3. The screen showed **iOS host**. |
-| Flutter analyzer and widget test | Analysis reported no issues. The editable Flutter form test passed. |
-| Flutter standalone runners | Phase 1 startup screen built and launched successfully on both the API 37 emulator and the iOS 27.3 simulator. The updated form has been tested in the Android host and in the widget test. |
+| Flutter analyzer and widget tests | Analysis reported no issues. Three tests passed, covering prefill and editing, Unicode in the encoded return call and acknowledgement before dismissal, and retaining edits after a missing or rejected host call. |
+| Flutter standalone Android runner | On the API 37 emulator, the form started empty and accepted edits. **Send to Native** kept the standalone form open and preserved the edit. |
+| Flutter standalone iOS runner | Phase 1 startup screen built and launched successfully on the iOS 27.3 simulator. The updated channel startup has been verified on Android. |
 
-Physical devices, release builds, iOS host embedding, and text exchange are unverified at this stage. The minimum deployment targets describe configured support floors. Runtime checks above used the listed emulator and simulator versions.
+Physical devices, release builds, iOS host embedding, and a Unicode round trip through native code are unverified at this stage. The minimum deployment targets describe configured support floors. Runtime checks above used the listed emulator and simulator versions.
 
 ## Troubleshooting
 
@@ -189,6 +250,7 @@ Physical devices, release builds, iOS host embedding, and text exchange are unve
 - [Flutter Add-to-App overview](https://docs.flutter.dev/add-to-app)
 - [Flutter Android source integration](https://docs.flutter.dev/add-to-app/android/project-setup)
 - [Flutter iOS integration](https://docs.flutter.dev/add-to-app/ios/project-setup)
+- [Flutter platform channels](https://docs.flutter.dev/platform-integration/platform-channels)
 - [Flutter supported deployment platforms](https://docs.flutter.dev/reference/supported-platforms)
 - [Flutter Material UI package migration](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)
 - [Android Gradle Plugin 9.5 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes)
@@ -199,4 +261,4 @@ Physical devices, release builds, iOS host embedding, and text exchange are unve
 
 Maintained by [dharambudh1](https://github.com/dharambudh1).
 
-License selection is pending repository setup.
+License selection is deferred.

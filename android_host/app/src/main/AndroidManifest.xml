@@ -20,12 +20,13 @@
             </intent-filter>
         </activity>
 
-        <!-- FlutterActivity renders the shared Dart screen. Only this app can
+        <!-- The FlutterActivity subclass renders the shared Dart screen and owns
+             its channel handler. Only this app can
              launch it. Flutter handles the listed configuration changes without
              recreating the activity, and hardware acceleration supports rendering.
              adjustResize lets the Flutter form account for the on-screen keyboard. -->
         <activity
-            android:name="io.flutter.embedding.android.FlutterActivity"
+            android:name=".FlutterMessageActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:exported="false"
             android:hardwareAccelerated="true"

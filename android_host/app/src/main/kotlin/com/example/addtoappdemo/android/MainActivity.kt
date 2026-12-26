@@ -1,12 +1,18 @@
 // This package matches the manifest namespace used to resolve .MainActivity.
 package com.example.addtoappdemo.android
 
+// Activity supplies RESULT_OK, the status used for an accepted edited message.
+import android.app.Activity
 // Bundle carries any saved Android activity state when the system recreates it.
 import android.os.Bundle
 // ComponentActivity owns the Android window and lifecycle used by Compose.
 import androidx.activity.ComponentActivity
+// Activity Compose registers a launcher tied to the activity's result registry.
+import androidx.activity.compose.rememberLauncherForActivityResult
 // setContent attaches a Compose UI tree to the activity's window.
 import androidx.activity.compose.setContent
+// StartActivityForResult takes an Intent and returns an activity result code and Intent.
+import androidx.activity.result.contract.ActivityResultContracts
 // Compose layout APIs arrange and size the form within system and keyboard insets.
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,8 +43,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 // dp is a density-independent size so spacing is consistent across devices.
 import androidx.compose.ui.unit.dp
-// FlutterActivity is the Android embedding's activity for rendering Flutter.
-import io.flutter.embedding.android.FlutterActivity
 
 // Android constructs this launcher activity when the user opens the app.
 class MainActivity : ComponentActivity() {
@@ -53,6 +57,18 @@ class MainActivity : ComponentActivity() {
             // Saveable state keeps the current text across recomposition and activity
             // recreation. The by keyword reads and writes the underlying state value.
             var message by rememberSaveable { mutableStateOf("") }
+
+            // Register during composition on every activity instance so Android
+            // can deliver the result even if the host is recreated before Flutter closes.
+            val flutterLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.StartActivityForResult(),
+            ) { result ->
+                // System Back returns a canceled result. Only a successful result
+                // with a string extra updates the state bound to the existing field.
+                if (result.resultCode == Activity.RESULT_OK) {
+                    FlutterMessageActivity.readEditedMessage(result.data)?.let { message = it }
+                }
+            }
 
             // Resolve the translated accessibility label before building the field's semantics.
             val messageFieldName = stringResource(R.string.native_message_field_name)
@@ -86,13 +102,13 @@ class MainActivity : ComponentActivity() {
                         )
 
                         // Android calls this lambda on a tap. The activity is the Context
-                        // the Intent builder uses to target the registered FlutterActivity.
+                        // the Intent builder uses to target the registered Flutter screen.
                         Button(
                             onClick = {
-                                // A new engine belongs to each FlutterActivity. It starts Dart
-                                // on launch and is destroyed when the activity finishes.
-                                val intent = FlutterActivity.withNewEngine().build(this@MainActivity)
-                                startActivity(intent)
+                                // Snapshot the field at tap time. The activity reads it from
+                                // the Intent and sends it to Dart after the channel is ready.
+                                val intent = FlutterMessageActivity.createIntent(this@MainActivity, message)
+                                flutterLauncher.launch(intent)
                             },
                         ) {
                             Text(stringResource(R.string.send_to_flutter))

@@ -1,26 +1,35 @@
-// Flutter services provide SystemNavigator, which can close the native Flutter screen.
+// Flutter services provide the host navigation request and channel exceptions.
 import 'package:flutter/services.dart';
-// Flutter's official Material package supplies the app shell and standard widgets.
+// The Material package supplies the widgets and re-exports debugPrint for error reporting.
 import 'package:material_ui/material_ui.dart';
 
+// The shared channel loads the launch text and returns the user's edit.
+import 'message_channel.dart';
+
 // A Flutter engine invokes this Dart entry point when it starts the module.
-// runApp attaches the root widget to the engine's Flutter view.
-void main() {
-  runApp(const FlutterModuleApp());
+// Initialize the binary messenger, await the initial text, then attach the root
+// widget so the text is in the field when the first frame is built.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final initialMessage = await loadInitialMessage();
+  runApp(FlutterModuleApp(initialMessage: initialMessage));
 }
 
 // The app shell has no mutable state. StatelessWidget describes its configuration.
 class FlutterModuleApp extends StatelessWidget {
   // The optional key is forwarded to the base class so Flutter can identify this widget.
-  const FlutterModuleApp({super.key});
+  const FlutterModuleApp({super.key, required this.initialMessage});
+
+  // The launch snapshot is read-only. Changes made later belong to the text controller.
+  final String initialMessage;
 
   // Flutter calls build to describe the UI. The context identifies this point in the tree.
   @override
   Widget build(BuildContext context) {
     // MaterialApp supplies default Material styling and the initial Flutter route.
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: MessageScreen(),
+      home: MessageScreen(initialMessage: initialMessage),
     );
   }
 }
@@ -28,7 +37,10 @@ class FlutterModuleApp extends StatelessWidget {
 // A StatefulWidget lets the editable form own a controller for as long as the screen lives.
 class MessageScreen extends StatefulWidget {
   // The constructor supplies the widget configuration; the State holds the mutable data.
-  const MessageScreen({super.key});
+  const MessageScreen({super.key, required this.initialMessage});
+
+  // Seed the field with the launch snapshot from the app entry point.
+  final String initialMessage;
 
   // Flutter calls createState when it inserts this screen into the tree.
   @override
@@ -37,8 +49,43 @@ class MessageScreen extends StatefulWidget {
 
 // The leading underscore keeps this implementation private to its Dart library.
 class _MessageScreenState extends State<MessageScreen> {
-  // Create one controller per screen. It stores the text and selection across rebuilds.
-  final TextEditingController _messageController = TextEditingController();
+  // The controller stores the text and selection across rebuilds.
+  // late final lets initState initialize it once using the widget's input.
+  late final TextEditingController _messageController;
+
+  // Disable duplicate taps while the native host processes a return request.
+  bool _returningMessage = false;
+
+  // Flutter calls initState once, before the screen builds. Seed the existing
+  // field here so a later rebuild never overwrites the user's edits.
+  @override
+  void initState() {
+    super.initState();
+    _messageController = TextEditingController(text: widget.initialMessage);
+  }
+
+  // A button tap sends the current text and waits for the host's acknowledgement.
+  Future<void> _sendToNative() async {
+    // This check also covers a second tap before Flutter redraws the disabled button.
+    if (_returningMessage) return;
+    setState(() => _returningMessage = true);
+
+    try {
+      // Snapshot the controller now. The channel carries a String, including empty text.
+      await returnMessageToNative(_messageController.text);
+      // Back may already have closed the screen while the call was in flight.
+      // Request dismissal only after the host has accepted the result.
+      if (mounted) await SystemNavigator.pop();
+    } on MissingPluginException {
+      // A standalone runner has no receiving screen. Keep the current edit available.
+    } on PlatformException catch (error) {
+      // Keep the form open for retry. Report the code without logging the user's text.
+      debugPrint('Could not return the edited message (${error.code}).');
+    } finally {
+      // Calling setState after disposal is invalid if the activity has already finished.
+      if (mounted) setState(() => _returningMessage = false);
+    }
+  }
 
   // Flutter calls build again if inherited values such as window size change.
   @override
@@ -62,12 +109,12 @@ class _MessageScreenState extends State<MessageScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            // Align keeps the button at its natural width. In this navigation milestone,
-            // the tap requests that Android close FlutterActivity and show its caller.
+            // Align keeps the button at its natural width. A null callback
+            // disables the button while the asynchronous return is in flight.
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton(
-                onPressed: SystemNavigator.pop,
+                onPressed: _returningMessage ? null : _sendToNative,
                 child: const Text('Send to Native'),
               ),
             ),

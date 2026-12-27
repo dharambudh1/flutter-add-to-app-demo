@@ -8,6 +8,7 @@ Flutter Add-to-App lets an existing application keep its native entry point and 
 
 - [Features](#features)
 - [Project status](#project-status)
+- [App flow](#app-flow)
 - [Demo screenshots](#demo-screenshots)
 - [Project structure](#project-structure)
 - [Architecture and engine lifecycle](#architecture-and-engine-lifecycle)
@@ -31,8 +32,6 @@ Flutter Add-to-App lets an existing application keep its native entry point and 
 - Tap a text field to open the keyboard. Tap outside the field to dismiss it.
 - An independently runnable Flutter module for editing and testing the shared UI.
 
-Type a message in the native text field, tap **Send to Flutter**, edit the prefilled text in Flutter, and tap **Send to Native** to update the original field.
-
 ## Project status
 
 | Milestone | Status |
@@ -45,14 +44,30 @@ Type a message in the native text field, tap **Send to Flutter**, edit the prefi
 | Final cross-platform verification | Both debug hosts and standalone runners checked. Remaining limits are listed below. |
 | Demo screenshots | Captured both screens on each platform |
 
+## App flow
+
+The same flow runs on Android and iOS. Each visit starts with the current native text. After returning, you can open Flutter again with the latest value.
+
+```mermaid
+flowchart TD
+    Launch(["Launch the app"]) --> Native["Native screen<br/>Enter or edit a message"]
+    Native -->|"Send to Flutter"| Flutter["Full-screen Flutter form<br/>The native message is already in the text field"]
+    Flutter --> Edit["Edit the message"]
+    Edit --> Choice{"Choose an action"}
+    Choice -->|"Send to Native"| Save["Close Flutter and update the native field"]
+    Choice -->|"Back"| Cancel["Close Flutter and keep the original native text"]
+    Save --> Native
+    Cancel --> Native
+```
+
 ## Demo screenshots
 
-The API 37 Android emulator and iPhone 18 Pro simulator both show **Hello from Native** when Flutter opens. The native screen captures show the edits returned by **Send to Native**. Select an image to open the full-resolution capture.
+The native screen is on the left and shows the value after **Send to Native**. The Flutter screen is on the right and shows **Hello from Native** when it first opens. Select an image to open the full-resolution capture.
 
-| Platform | Flutter receives the native message | Native field after the return |
+| Platform | Native screen after the return | Flutter screen on open |
 | --- | --- | --- |
-| Android | <a href="docs/screenshots/android-flutter.png"><img src="docs/screenshots/android-flutter.png" width="270" alt="Flutter on Android with Hello from Native in the text field"></a> | <a href="docs/screenshots/android-native.png"><img src="docs/screenshots/android-native.png" width="270" alt="Jetpack Compose displaying the returned text Hello from Flutter"></a> |
-| iOS | <a href="docs/screenshots/ios-flutter.png"><img src="docs/screenshots/ios-flutter.png" width="270" alt="Full-screen Flutter on iOS with Hello from Native in the text field"></a> | <a href="docs/screenshots/ios-native.png"><img src="docs/screenshots/ios-native.png" width="270" alt="SwiftUI displaying the returned text Hello from Native edited"></a> |
+| Android | <a href="docs/screenshots/android-native.png"><img src="docs/screenshots/android-native.png" width="270" alt="Jetpack Compose displaying the returned text Hello from Flutter"></a> | <a href="docs/screenshots/android-flutter.png"><img src="docs/screenshots/android-flutter.png" width="270" alt="Flutter on Android with Hello from Native in the text field"></a> |
+| iOS | <a href="docs/screenshots/ios-native.png"><img src="docs/screenshots/ios-native.png" width="270" alt="SwiftUI displaying the returned text Hello from Native edited"></a> | <a href="docs/screenshots/ios-flutter.png"><img src="docs/screenshots/ios-flutter.png" width="270" alt="Full-screen Flutter on iOS with Hello from Native in the text field"></a> |
 
 ## Project structure
 

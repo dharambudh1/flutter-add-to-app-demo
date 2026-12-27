@@ -1,7 +1,7 @@
 // Flutter supplies the UIKit controller and channel APIs. Its Objective-C
 // sentinel is exposed as a global variable, so import the module as preconcurrency.
 @preconcurrency import Flutter
-// SwiftUI's representable protocol adapts a UIKit controller to the sheet.
+// SwiftUI's representable protocol adapts a UIKit controller to the full-screen view.
 import SwiftUI
 
 // SwiftUI creates one controller for each presentation and removes it on dismissal.
@@ -9,8 +9,8 @@ struct FlutterMessageView: UIViewControllerRepresentable {
     // Read the launch snapshot supplied by the SwiftUI form.
     let initialMessage: String
 
-    // A callback hands an accepted edit to the SwiftUI view that owns the sheet.
-    let onReturn: @MainActor (String) -> Void
+    // SwiftUI receives a string on submission or nil when Back cancels the visit.
+    let onClose: @MainActor (String?) -> Void
 
     // SwiftUI creates the coordinator once per presentation. It keeps the channel
     // alive through updates of the SwiftUI value that describes this controller.
@@ -26,16 +26,16 @@ struct FlutterMessageView: UIViewControllerRepresentable {
         context.coordinator.attach(
             to: controller.binaryMessenger,
             initialMessage: initialMessage,
-            onReturn: onReturn
+            onClose: onClose
         )
         return controller
     }
 
     // SwiftUI calls this on redraws. The existing controller owns its rendering
-    // and editing state until the sheet is removed.
+    // and editing state until the full-screen presentation is removed.
     func updateUIViewController(_ uiViewController: FlutterViewController, context: Context) {}
 
-    // SwiftUI calls this when removing the sheet. Unregister while the engine
+    // SwiftUI calls this when removing the presentation. Unregister while the engine
     // messenger is still available, then let the controller release its engine.
     static func dismantleUIViewController(_ uiViewController: FlutterViewController, coordinator: Coordinator) {
         coordinator.detach()
@@ -49,6 +49,7 @@ struct FlutterMessageView: UIViewControllerRepresentable {
         private static let flutterReady = "flutterReady"
         private static let setInitialMessage = "setInitialMessage"
         private static let returnMessage = "returnMessage"
+        private static let cancelVisit = "cancelVisit"
 
         // A nil channel means no Flutter visit is attached to this coordinator.
         private var channel: FlutterMethodChannel?
@@ -57,7 +58,7 @@ struct FlutterMessageView: UIViewControllerRepresentable {
         func attach(
             to messenger: FlutterBinaryMessenger,
             initialMessage: String,
-            onReturn: @escaping @MainActor (String) -> Void
+            onClose: @escaping @MainActor (String?) -> Void
         ) {
             let channel = FlutterMethodChannel(name: Self.channelName, binaryMessenger: messenger)
             self.channel = channel
@@ -65,7 +66,7 @@ struct FlutterMessageView: UIViewControllerRepresentable {
             // A weak capture keeps the registered callback from owning the channel.
             channel.setMethodCallHandler { [weak self] call, result in
                 guard let self, let channel = self.channel else {
-                    result(FlutterError(code: "host_closed", message: "The Flutter sheet is closing.", details: nil))
+                    result(FlutterError(code: "host_closed", message: "The Flutter screen is closing.", details: nil))
                     return
                 }
 
@@ -84,9 +85,13 @@ struct FlutterMessageView: UIViewControllerRepresentable {
                         return
                     }
 
-                    // Acknowledge the accepted edit before SwiftUI dismisses the sheet.
+                    // Acknowledge the accepted edit before SwiftUI dismisses the screen.
                     result(nil)
-                    onReturn(editedMessage)
+                    onClose(editedMessage)
+                case Self.cancelVisit:
+                    // Acknowledge Back and close without passing a value to the form.
+                    result(nil)
+                    onClose(nil)
                 default:
                     result(FlutterMethodNotImplemented)
                 }

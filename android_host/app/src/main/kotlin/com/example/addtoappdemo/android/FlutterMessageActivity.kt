@@ -21,6 +21,7 @@ class FlutterMessageActivity : FlutterActivity() {
         private const val FLUTTER_READY = "flutterReady"
         private const val SET_INITIAL_MESSAGE = "setInitialMessage"
         private const val RETURN_MESSAGE = "returnMessage"
+        private const val CANCEL_VISIT = "cancelVisit"
 
         // Build an explicit Intent for the registered subclass and request a fresh engine.
         // The string extra is kept with the activity if Android recreates it.
@@ -55,6 +56,12 @@ class FlutterMessageActivity : FlutterActivity() {
             when (call.method) {
                 FLUTTER_READY -> sendInitialMessage(channel, initialMessage, result)
                 RETURN_MESSAGE -> acceptEditedMessage(call.arguments, result)
+                CANCEL_VISIT -> {
+                    // Acknowledge Back before closing the activity with no result text.
+                    setResult(RESULT_CANCELED)
+                    result.success(null)
+                    finish()
+                }
                 else -> result.notImplemented()
             }
         }

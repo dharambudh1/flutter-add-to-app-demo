@@ -23,7 +23,7 @@ void main() {
   ) async {
     // Pump the root and await the first frame before checking the widget tree.
     await tester.pumpWidget(
-      const FlutterModuleApp(initialMessage: 'Hello from Native'),
+      const FlutterModuleApp(initialMessage: 'Hello from Native', hosted: true),
     );
 
     // The instructions, text field, and action are present at startup.
@@ -46,6 +46,37 @@ void main() {
       tester.widget<TextField>(field).controller?.text,
       'Hello from Flutter',
     );
+  });
+
+  testWidgets('unfocuses on a touch outside and cancels without sending text', (
+    WidgetTester tester,
+  ) async {
+    // Record the host call so an accidental submission cannot pass this test.
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(_testChannel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(_testChannel, null));
+
+    await tester.pumpWidget(
+      const FlutterModuleApp(initialMessage: 'Original', hosted: true),
+    );
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Unsubmitted edit');
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.focusNode.hasFocus, isTrue);
+    await tester.tapAt(const Offset(400, 350));
+    await tester.pump();
+    expect(editable.focusNode.hasFocus, isFalse);
+
+    // Back makes a separate no-argument request to preserve the native field.
+    await tester.tap(find.widgetWithText(TextButton, 'Back'));
+    await tester.pumpAndSettle();
+    expect(calls.single.method, 'cancelVisit');
+    expect(calls.single.arguments, isNull);
   });
 
   testWidgets(
@@ -80,7 +111,7 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const FlutterModuleApp(initialMessage: 'Native text'),
+        const FlutterModuleApp(initialMessage: 'Native text', hosted: true),
       );
       await tester.enterText(find.byType(TextField), editedText);
       final sendButton = find.widgetWithText(FilledButton, 'Send to Native');
@@ -93,7 +124,7 @@ void main() {
       expect(tester.widget<FilledButton>(sendButton).onPressed, isNull);
 
       // After acceptance, Dart asks Android to close. SwiftUI dismisses its
-      // own sheet on iOS, so Dart leaves iOS navigation to the host.
+      // own screen on iOS, so Dart leaves iOS navigation to the host.
       acknowledgement.complete();
       await tester.pumpAndSettle();
       expect(
@@ -129,7 +160,11 @@ void main() {
     });
 
     const editedText = 'Keep this edit';
-    await tester.pumpWidget(const FlutterModuleApp(initialMessage: ''));
+    await tester.pumpWidget(
+      const FlutterModuleApp(initialMessage: '', hosted: false),
+    );
+    // The standalone form has no host-owned screen to return to.
+    expect(find.widgetWithText(TextButton, 'Back'), findsNothing);
     final field = find.byType(TextField);
     final sendButton = find.widgetWithText(FilledButton, 'Send to Native');
     await tester.enterText(field, editedText);

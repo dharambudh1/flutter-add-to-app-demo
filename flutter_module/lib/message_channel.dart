@@ -10,10 +10,13 @@ const _messageChannel = MethodChannel('com.example.addtoappdemo/messages');
 const _flutterReady = 'flutterReady';
 const _setInitialMessage = 'setInitialMessage';
 const _returnMessage = 'returnMessage';
+// Back ends the current native presentation without submitting the field's text.
+const _cancelVisit = 'cancelVisit';
 
 // Read the initial text before building the first Flutter frame. The caller must
 // initialize Flutter's bindings so the default binary messenger is available.
-Future<String> loadInitialMessage() async {
+// The named record carries the text and whether the form has a native Back target.
+Future<({String message, bool hosted})> loadInitialMessage() async {
   // Null means a message has yet to arrive. An empty string is a valid input.
   String? initialMessage;
 
@@ -44,14 +47,15 @@ Future<String> loadInitialMessage() async {
     // This Future completes after native code receives the acknowledgement.
     // Awaiting it leaves the Dart event loop free to handle the incoming call.
     await _messageChannel.invokeMethod<void>(_flutterReady);
-    return initialMessage ?? '';
+    return (message: initialMessage ?? '', hosted: true);
   } on MissingPluginException {
     // The generated standalone runner has no demo host handler. Open an empty form.
-    return '';
+    return (message: '', hosted: false);
   } on PlatformException catch (error) {
     // Report the error code without including the user's text, then open an editable form.
     debugPrint('Could not load the initial message (${error.code}).');
-    return '';
+    // A host replied with an error. Leave Back available even without initial text.
+    return (message: '', hosted: true);
   } finally {
     // The initial message is needed once per launch. Remove the Dart callback
     // so it does not outlive this startup operation.
@@ -63,3 +67,7 @@ Future<String> loadInitialMessage() async {
 // Platform and missing-handler exceptions propagate to the screen for handling.
 Future<void> returnMessageToNative(String message) =>
     _messageChannel.invokeMethod<void>(_returnMessage, message);
+
+// No argument is sent because a canceled visit must never change the native text.
+Future<void> cancelNativeVisit() =>
+    _messageChannel.invokeMethod<void>(_cancelVisit);

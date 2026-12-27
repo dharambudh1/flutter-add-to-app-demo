@@ -1,14 +1,18 @@
-// SwiftUI provides the native form, its bindings, and the sheet presentation API.
+// SwiftUI provides the native form, field focus, and full-screen presentation.
 import SwiftUI
 
 // The native screen owns the text and controls when Flutter is presented.
 struct ContentView: View {
-    // @State keeps the native text and the active Flutter visit across redraws.
+    // @State keeps the form text and active Flutter visit across redraws.
     @State private var message = ""
     @State private var flutterVisit: FlutterVisit?
 
-    // An identifiable item lets SwiftUI keep one sheet per visit. Its immutable
-    // message is the value captured when the button was tapped.
+    // @FocusState tracks whether the field is editing. Setting it to false
+    // dismisses the software keyboard without changing the text.
+    @FocusState private var messageFocused: Bool
+
+    // An identifiable item gives each presentation a unique ID and an immutable
+    // snapshot of the message captured when the button was tapped.
     private struct FlutterVisit: Identifiable {
         let id = UUID()
         let initialMessage: String
@@ -17,36 +21,53 @@ struct ContentView: View {
     // SwiftUI calls body to describe the visible UI. The some View return type
     // lets Swift infer the concrete view built by the layout and modifiers.
     var body: some View {
-        // Scrolling keeps the button reachable when the keyboard reduces the space.
-        ScrollView {
-            // The form shows one instruction, one editable field, and one action.
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Enter a message to send to Flutter.")
+        // Use the visible scroll area as the minimum height so the blank space
+        // below the controls is an outside tap target as well.
+        GeometryReader { viewport in
+            ScrollView {
+                // The form shows one instruction, one editable field, and one action.
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Enter a message to send to Flutter.")
 
-                // The dollar prefix creates a two-way binding to the native state.
-                TextField("Message", text: $message)
-                    .textFieldStyle(.roundedBorder)
+                    // Two-way bindings connect the field to its text and focus state.
+                    TextField("Message", text: $message)
+                        .textFieldStyle(.roundedBorder)
+                        .focused($messageFocused)
 
-                // Capture the current message before SwiftUI builds the sheet.
-                Button("Send to Flutter") {
-                    flutterVisit = FlutterVisit(initialMessage: message)
+                    // Dismiss the keyboard and capture the message before opening Flutter.
+                    Button("Send to Flutter") {
+                        messageFocused = false
+                        flutterVisit = FlutterVisit(initialMessage: message)
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
+                .padding(24)
+                .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: .topLeading)
+                // Handle taps behind the controls so the field and button keep
+                // their own gestures. A content shape makes the clear area tappable.
+                .background {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { messageFocused = false }
+                }
             }
-            .padding(24)
         }
-        // A non-nil item presents the sheet. SwiftUI clears it on dismissal
-        // while the native text remains in the separate message state.
-        .sheet(item: $flutterVisit) { visit in
+        // A non-nil item presents Flutter as a full-screen destination.
+        .fullScreenCover(item: $flutterVisit) { visit in
             FlutterMessageView(initialMessage: visit.initialMessage) { editedMessage in
-                // Apply the result only to the visit that is still on screen.
-                // A canceled or replaced sheet cannot overwrite the native field.
+                // Ignore callbacks from a visit that has already closed.
                 guard flutterVisit?.id == visit.id else { return }
-                message = editedMessage
 
-                // Clearing the item lets SwiftUI dismiss the sheet it presented.
+                // Back returns nil. An accepted empty string still clears the field.
+                if let editedMessage {
+                    message = editedMessage
+                }
+
+                // Clearing the item lets SwiftUI dismiss its full-screen presentation.
                 flutterVisit = nil
             }
+            // Flutter handles its own system insets and draws the screen background.
+            .ignoresSafeArea()
         }
     }
 }

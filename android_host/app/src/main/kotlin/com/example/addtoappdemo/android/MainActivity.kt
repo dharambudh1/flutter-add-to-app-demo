@@ -13,6 +13,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 // StartActivityForResult takes an Intent and returns an activity result code and Intent.
 import androidx.activity.result.contract.ActivityResultContracts
+// The tap detector respects touches already handled by a child, such as the text field.
+import androidx.compose.foundation.gestures.detectTapGestures
 // Compose layout APIs arrange and size the form within system and keyboard insets.
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +39,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 // Modifier describes layout and accessibility adjustments for a Compose element.
 import androidx.compose.ui.Modifier
+// Observe background taps and use the current Compose window's focus manager.
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 // stringResource reads visible and accessibility text from Android resources.
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +77,8 @@ class MainActivity : ComponentActivity() {
 
             // Resolve the translated accessibility label before building the field's semantics.
             val messageFieldName = stringResource(R.string.native_message_field_name)
+            // Use the focus manager for this Compose window to release keyboard focus.
+            val focusManager = LocalFocusManager.current
 
             // The default Material theme and Surface provide the form's background and controls.
             MaterialTheme {
@@ -83,6 +90,10 @@ class MainActivity : ComponentActivity() {
                             .fillMaxSize()
                             .safeDrawingPadding()
                             .imePadding()
+                            // An unhandled tap on the form clears field focus and dismisses the IME.
+                            .pointerInput(focusManager) {
+                                detectTapGestures { focusManager.clearFocus() }
+                            }
                             .verticalScroll(rememberScrollState())
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -105,6 +116,8 @@ class MainActivity : ComponentActivity() {
                         // the Intent builder uses to target the registered Flutter screen.
                         Button(
                             onClick = {
+                                // The button handles its own tap, so dismiss the keyboard here.
+                                focusManager.clearFocus()
                                 // Snapshot the field at tap time. The activity reads it from
                                 // the Intent and sends it to Dart after the channel is ready.
                                 val intent = FlutterMessageActivity.createIntent(this@MainActivity, message)
